@@ -1,0 +1,743 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1"/>
+<title>Dropped IDs — Nexus</title>
+<style>
+  :root {
+    --bg:        #0f0f14;
+    --surface:   #1a1a26;
+    --card:      #22222f;
+    --border:    #2e2e3e;
+    --accent:    #4f8ef7;
+    --accent2:   #7c5cbf;
+    --ok:        #2d9c5e;
+    --warn:      #c07c1a;
+    --danger:    #c03040;
+    --text:      #e8e8f0;
+    --muted:     #7a7a90;
+    --font:      -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    --mono:      'Courier New', monospace;
+    --r:         12px;
+    --r-sm:      8px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font);
+    min-height: 100dvh;
+    padding: 0 0 40px;
+  }
+
+  /* ── HEADER ── */
+  .hdr {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 16px 18px 14px;
+    position: sticky;
+    top: 0;
+    z-index: 50;
+  }
+  .hdr-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 12px;
+  }
+  .hdr-title {
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: -0.2px;
+    color: var(--text);
+  }
+  .hdr-title span { color: var(--accent); }
+
+  /* ── CONTROLS ── */
+  .controls {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .ctrl-row {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+  }
+  .seg {
+    display: flex;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--r-sm);
+    overflow: hidden;
+    flex: 1;
+  }
+  .seg-btn {
+    flex: 1;
+    padding: 8px 4px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--muted);
+    background: none;
+    border: none;
+    cursor: pointer;
+    transition: all 0.15s;
+    white-space: nowrap;
+  }
+  .seg-btn.active {
+    background: var(--accent);
+    color: #fff;
+  }
+
+  .day-seg {
+    display: flex;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--r-sm);
+    overflow: hidden;
+  }
+  .day-btn {
+    padding: 8px 14px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--muted);
+    background: none;
+    border: none;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .day-btn.active {
+    background: var(--accent2);
+    color: #fff;
+  }
+
+  /* ── FETCH BUTTON ── */
+  .fetch-btn {
+    width: 100%;
+    padding: 14px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    color: #fff;
+    border: none;
+    border-radius: var(--r);
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+    letter-spacing: 0.2px;
+    transition: opacity 0.15s;
+    margin: 10px 18px 0;
+    width: calc(100% - 36px);
+  }
+  .fetch-btn:active { opacity: 0.8; }
+  .fetch-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  /* ── STATUS BAR ── */
+  .status-bar {
+    margin: 10px 18px 0;
+    font-size: 12px;
+    color: var(--muted);
+    min-height: 16px;
+    text-align: center;
+  }
+  .status-bar.err { color: var(--danger); }
+  .status-bar.ok  { color: var(--ok); }
+
+  /* ── PROGRESS ── */
+  .prog-wrap {
+    margin: 8px 18px 0;
+    display: none;
+  }
+  .prog-track {
+    height: 4px;
+    background: var(--border);
+    border-radius: 2px;
+    overflow: hidden;
+  }
+  .prog-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    border-radius: 2px;
+    width: 0%;
+    transition: width 0.25s ease;
+  }
+  .prog-label {
+    font-size: 11px;
+    color: var(--muted);
+    text-align: center;
+    margin-top: 4px;
+  }
+
+  /* ── RESULTS ── */
+  .results {
+    margin-top: 14px;
+    padding: 0 18px;
+    display: none;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .results-hdr {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .results-title {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--text);
+  }
+  .copy-all-btn {
+    font-size: 11px;
+    padding: 5px 12px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--text);
+    border-radius: 6px;
+    cursor: pointer;
+    font-weight: 600;
+    transition: all 0.15s;
+  }
+  .copy-all-btn.copied { background: var(--ok); border-color: var(--ok); color: #fff; }
+
+  /* ── REGION CARD ── */
+  .reg-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--r);
+    overflow: hidden;
+  }
+  .reg-card-hdr {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 14px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    cursor: pointer;
+    user-select: none;
+  }
+  .reg-card-left {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .reg-label {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--text);
+  }
+  .reg-count {
+    font-size: 11px;
+    background: var(--accent);
+    color: #fff;
+    border-radius: 20px;
+    padding: 2px 8px;
+    font-weight: 700;
+  }
+  .reg-count.zero {
+    background: var(--border);
+    color: var(--muted);
+  }
+  .reg-card-right {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .copy-btn {
+    font-size: 11px;
+    padding: 5px 11px;
+    background: var(--accent);
+    color: #fff;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+    font-weight: 700;
+    transition: all 0.15s;
+    white-space: nowrap;
+  }
+  .copy-btn:active { opacity: 0.8; }
+  .copy-btn.copied { background: var(--ok); }
+  .copy-btn:disabled { opacity: 0.3; cursor: not-allowed; }
+
+  .chevron {
+    color: var(--muted);
+    font-size: 14px;
+    transition: transform 0.2s;
+    line-height: 1;
+  }
+  .reg-card.open .chevron { transform: rotate(180deg); }
+
+  .reg-body {
+    display: none;
+    padding: 10px 14px;
+    max-height: 220px;
+    overflow-y: auto;
+  }
+  .reg-card.open .reg-body { display: block; }
+
+  .id-list {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--muted);
+    line-height: 2;
+    word-break: break-all;
+  }
+  .id-list .id-item {
+    display: block;
+    color: var(--text);
+  }
+
+  .empty-note {
+    font-size: 12px;
+    color: var(--muted);
+    padding: 6px 0;
+    font-style: italic;
+  }
+
+  /* ── REGION TABS (nursing / allied toggle) ── */
+  .type-toggle {
+    display: flex;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--r-sm);
+    overflow: hidden;
+    flex: 1;
+  }
+  .type-btn {
+    flex: 1;
+    padding: 8px 4px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--muted);
+    background: none;
+    border: none;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .type-btn.active { background: var(--accent2); color: #fff; }
+</style>
+</head>
+<body>
+
+<div class="hdr">
+  <div class="hdr-top">
+    <div class="hdr-title">📋 <span>Dropped</span> IDs</div>
+    <div style="font-size:11px;color:var(--muted)" id="last-run"></div>
+  </div>
+  <div class="controls">
+    <div class="ctrl-row">
+      <div style="font-size:12px;color:var(--muted);white-space:nowrap">Days back:</div>
+      <div class="day-seg">
+        <button class="day-btn active" data-days="1">1d</button>
+        <button class="day-btn" data-days="2">2d</button>
+        <button class="day-btn" data-days="3">3d</button>
+        <button class="day-btn" data-days="7">7d</button>
+      </div>
+      <div class="type-toggle">
+        <button class="type-btn active" data-type="N">Nursing</button>
+        <button class="type-btn" data-type="A">Allied</button>
+        <button class="type-btn" data-type="all">All</button>
+      </div>
+    </div>
+    <div class="ctrl-row">
+      <div style="font-size:12px;color:var(--muted);white-space:nowrap">Region:</div>
+      <div class="seg" id="region-seg">
+        <button class="seg-btn active" data-r="all">All</button>
+        <button class="seg-btn" data-r="1">R1</button>
+        <button class="seg-btn" data-r="2">R2</button>
+        <button class="seg-btn" data-r="3">R3</button>
+        <button class="seg-btn" data-r="4">R4</button>
+        <button class="seg-btn" data-r="5">R5</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<button class="fetch-btn" id="fetch-btn">⚡ Fetch Dropped Candidates</button>
+
+<div class="status-bar" id="status"></div>
+
+<div class="prog-wrap" id="prog-wrap">
+  <div class="prog-track"><div class="prog-fill" id="prog-fill"></div></div>
+  <div class="prog-label" id="prog-label">Fetching…</div>
+</div>
+
+<div class="results" id="results">
+  <div class="results-hdr">
+    <div class="results-title" id="results-title">Results</div>
+    <button class="copy-all-btn" id="copy-all-btn">Copy All</button>
+  </div>
+  <div id="cards-container"></div>
+</div>
+
+<script>
+// ── CONFIG ────────────────────────────────────────────────────────────────
+const API_BASE   = "https://api-nexus.laboredge.com";
+const JOURNAL_EP = `${API_BASE}/api/reports-service/v1/reports/candidatejournal/search`;
+
+// ── TOKEN ─────────────────────────────────────────────────────────────────
+const _nh = {
+  BASIC_AUTH: "Basic bmV4dXM6NXM6Nn5EcEhaelcmVFoj",
+  IPS: ["14.98.207.106","182.78.141.94","203.189.252.66","139.5.16.130","203.189.252.67"],
+  username: "mac.s@cynethealth.com",
+  password: "8130712310@Aa2",
+  orgCode:  "cynet",
+  TOKEN_KEY: "__nexus_script_token__",
+};
+
+const decodeJwt    = t => { try { return JSON.parse(atob(t.split(".")[1])); } catch { return null; } };
+const isTokenValid = (t, buf = 60) => t && decodeJwt(t)?.exp > Math.floor(Date.now() / 1000) + buf;
+
+async function getNexusToken() {
+  try {
+    const raw = sessionStorage.getItem(_nh.TOKEN_KEY);
+    if (raw) { const { access_token } = JSON.parse(raw); if (isTokenValid(access_token)) return access_token; }
+  } catch {}
+  try { const ls = localStorage.getItem("v1_ACCESS_TOKEN"); if (isTokenValid(ls)) return ls; } catch {}
+
+  // MFA signin first
+  await fetch(`${API_BASE}/api/user-service/v1/insecure/mfa/signin?organizationCode=${_nh.orgCode}`, {
+    method: "POST",
+    headers: { accept: "application/json, text/plain, */*", "content-type": "application/json" },
+    credentials: "omit", mode: "cors",
+    body: JSON.stringify({ userName: _nh.username, password: _nh.password, organizationCode: _nh.orgCode }),
+  }).catch(() => {});
+
+  const body = new URLSearchParams({
+    username: _nh.username, password: _nh.password,
+    organizationCode: _nh.orgCode, grant_type: "password", authenticationCode: "",
+  }).toString();
+
+  for (const ip of _nh.IPS) {
+    try {
+      const res = await fetch(`${API_BASE}/auth/oauth2/token`, {
+        method: "POST",
+        headers: {
+          accept: "application/json, text/plain, */*",
+          authorization: _nh.BASIC_AUTH,
+          "content-type": "application/x-www-form-urlencoded; charset=UTF-8",
+          "X-Forwarded-For": ip, "X-Real-IP": ip,
+        },
+        credentials: "omit", mode: "cors",
+        body,
+      });
+      const data = await res.json();
+      if (data.access_token) {
+        try { sessionStorage.setItem(_nh.TOKEN_KEY, JSON.stringify({ access_token: data.access_token })); } catch {}
+        try { localStorage.setItem("v1_ACCESS_TOKEN", data.access_token); } catch {}
+        return data.access_token;
+      }
+    } catch {}
+  }
+  throw new Error("All IPs failed — could not get token.");
+}
+
+// ── REGION MAPPING ────────────────────────────────────────────────────────
+const STATE_TO_REGION_NUM = {
+  NY:1,NJ:1,MA:1,CT:1,RI:1,NH:1,VT:1,ME:1,
+  MD:2,DC:2,VA:2,NC:2,SC:2,GA:2,FL:2,PA:2,DE:2,WV:2,
+  IL:3,IN:3,MI:3,OH:3,WI:3,KY:3,NE:3,MN:3,ND:3,SD:3,
+  TX:4,OK:4,LA:4,AR:4,MS:4,AL:4,TN:4,KS:4,MO:4,
+  CA:5,AZ:5,NM:5,WA:5,OR:5,CO:5,UT:5,MT:5,WY:5,ID:5,NV:5,AK:5,HI:5,
+};
+
+function getRegionCode(r) {
+  const state = (r.state || "").toUpperCase().trim();
+  const num   = STATE_TO_REGION_NUM[state];
+  if (!num) return null;
+  const isNursing = (r.professionName || "").toUpperCase() === "RN";
+  return `R${num}${isNursing ? "N" : "A"}`;
+}
+
+// ── DATE HELPERS ──────────────────────────────────────────────────────────
+function fmtDate(d) {
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+}
+function dailyWindows(from, to) {
+  const wins = [];
+  let cur = new Date(from + "T00:00:00");
+  const end = new Date(to + "T00:00:00");
+  while (cur < end) {
+    const nxt = new Date(cur); nxt.setDate(nxt.getDate() + 1);
+    wins.push([fmtDate(cur), fmtDate(nxt > end ? end : nxt)]);
+    cur = nxt;
+  }
+  return wins;
+}
+
+// ── FETCH ─────────────────────────────────────────────────────────────────
+const POOL = 6;
+
+async function fetchWindow(token, from, to) {
+  for (let attempt = 0; attempt < 4; attempt++) {
+    try {
+      const res = await fetch(JOURNAL_EP, {
+        method: "POST",
+        headers: {
+          accept: "application/json, text/plain, */*",
+          authorization: `Bearer ${token}`,
+          "content-type": "application/json",
+        },
+        credentials: "omit", mode: "cors",
+        body: JSON.stringify({
+          createdDate: [from, to],
+          createdDateTimeFrame: null, offeringId: null, recruiterId: null,
+          noteTypeIds: [3], loggedByUserIds: [1],
+          credentialSpecialistId: null, primaryDivisionId: null,
+          firstName: null, lastName: null, keyword: null, candidateStatusIds: null,
+          staffingSpecialistIds: null,
+          pagingSortingDetails: { start: 0, maxRowsToFetch: 9999, sortField: "loggedDate", sortOrder: -1 },
+          recruiterIds: [], credentialSpecialistIds: [],
+          currentDate: to, timezone: "America/New_York",
+        }),
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      return await res.json();
+    } catch (e) {
+      if (attempt === 3) throw e;
+      await new Promise(r => setTimeout(r, 800 * Math.pow(2, attempt)));
+    }
+  }
+}
+
+async function fetchAllDropped(dateFrom, dateTo, onProgress) {
+  const token  = await getNexusToken();
+  const wins   = dailyWindows(dateFrom, dateTo);
+  const total  = wins.length;
+  let   done   = 0;
+  const all    = [];
+
+  let qi = 0;
+  async function worker() {
+    while (qi < wins.length) {
+      const idx = qi++;
+      if (idx >= wins.length) break;
+      const [from, to] = wins[idx];
+      try {
+        const data = await fetchWindow(token, from, to);
+        if (data?.records?.length) {
+          for (const r of data.records) {
+            all.push({
+              candidateId:    r.candidateId,
+              professionName: r.professionName,
+              state:          r.state,
+              recruiterName:  r.recruiterName,
+            });
+          }
+        }
+      } catch (e) { console.warn(`Window ${from} failed:`, e.message); }
+      done++;
+      onProgress(done, total);
+    }
+  }
+
+  await Promise.all(Array.from({ length: POOL }, worker));
+
+  // Dedupe by candidateId
+  const seen = new Set();
+  return all.filter(r => { if (seen.has(r.candidateId)) return false; seen.add(r.candidateId); return true; });
+}
+
+// ── STATE ─────────────────────────────────────────────────────────────────
+let selectedDays   = 1;
+let selectedRegion = "all";   // "all" | "1"…"5"
+let selectedType   = "N";     // "N" | "A" | "all"
+let lastResults    = null;
+
+// ── SEGMENT CONTROLS ──────────────────────────────────────────────────────
+document.querySelectorAll(".day-btn").forEach(b => {
+  b.addEventListener("click", () => {
+    selectedDays = parseInt(b.dataset.days);
+    document.querySelectorAll(".day-btn").forEach(x => x.classList.toggle("active", x === b));
+  });
+});
+
+document.querySelectorAll("#region-seg .seg-btn").forEach(b => {
+  b.addEventListener("click", () => {
+    selectedRegion = b.dataset.r;
+    document.querySelectorAll("#region-seg .seg-btn").forEach(x => x.classList.toggle("active", x === b));
+    if (lastResults) renderResults(lastResults);
+  });
+});
+
+document.querySelectorAll(".type-btn").forEach(b => {
+  b.addEventListener("click", () => {
+    selectedType = b.dataset.type;
+    document.querySelectorAll(".type-btn").forEach(x => x.classList.toggle("active", x === b));
+    if (lastResults) renderResults(lastResults);
+  });
+});
+
+// ── RENDER RESULTS ────────────────────────────────────────────────────────
+const REGION_LABELS = {
+  "R1N":"R1 Nursing","R2N":"R2 Nursing","R3N":"R3 Nursing","R4N":"R4 Nursing","R5N":"R5 Nursing",
+  "R1A":"R1 Allied", "R2A":"R2 Allied", "R3A":"R3 Allied", "R4A":"R4 Allied", "R5A":"R5 Allied",
+  "Unknown":"Unknown",
+};
+
+function filterRecords(records) {
+  return records.filter(r => {
+    const code = getRegionCode(r);
+    const num  = code ? code.slice(1,2) : null;
+    const type = code ? code.slice(2)   : null;
+
+    // Region filter
+    if (selectedRegion !== "all" && num !== selectedRegion) return false;
+
+    // Type filter
+    if (selectedType !== "all") {
+      if (!type || type !== selectedType) return false;
+    }
+    return true;
+  });
+}
+
+function bucketRecords(records) {
+  const nursingCodes = ["R1N","R2N","R3N","R4N","R5N"];
+  const alliedCodes  = ["R1A","R2A","R3A","R4A","R5A"];
+
+  let codes;
+  if (selectedType === "N")   codes = [...nursingCodes, "Unknown"];
+  else if (selectedType === "A") codes = [...alliedCodes, "Unknown"];
+  else                        codes = [...nursingCodes, ...alliedCodes, "Unknown"];
+
+  if (selectedRegion !== "all") {
+    codes = codes.filter(c => c === "Unknown" || c.slice(1,2) === selectedRegion);
+  }
+
+  const buckets = {};
+  codes.forEach(c => { buckets[c] = []; });
+  records.forEach(r => {
+    const code = getRegionCode(r);
+    if (code && buckets[code] !== undefined) buckets[code].push(r);
+    else if (buckets["Unknown"]) buckets["Unknown"].push(r);
+  });
+  return { codes, buckets };
+}
+
+function renderResults(records) {
+  const filtered          = filterRecords(records);
+  const { codes, buckets } = bucketRecords(filtered);
+  const container         = document.getElementById("cards-container");
+  const resultsEl         = document.getElementById("results");
+  const totalCount        = filtered.length;
+
+  document.getElementById("results-title").textContent = `${totalCount} candidate${totalCount !== 1 ? "s" : ""}`;
+  container.innerHTML = "";
+
+  const allIds = filtered.map(r => r.candidateId).join("\n");
+  const copyAllBtn = document.getElementById("copy-all-btn");
+  copyAllBtn.onclick = async () => {
+    try {
+      await navigator.clipboard.writeText(allIds);
+      copyAllBtn.textContent = "✓ Copied!";
+      copyAllBtn.classList.add("copied");
+      setTimeout(() => { copyAllBtn.textContent = "Copy All"; copyAllBtn.classList.remove("copied"); }, 2000);
+    } catch { prompt("Copy IDs:", allIds); }
+  };
+
+  codes.forEach(code => {
+    const recs  = buckets[code];
+    const card  = document.createElement("div");
+    card.className = "reg-card";
+
+    const ids   = recs.map(r => r.candidateId).join("\n");
+    const hasIds = recs.length > 0;
+
+    card.innerHTML = `
+      <div class="reg-card-hdr">
+        <div class="reg-card-left">
+          <span class="reg-label">${REGION_LABELS[code] || code}</span>
+          <span class="reg-count${recs.length === 0 ? " zero" : ""}">${recs.length}</span>
+        </div>
+        <div class="reg-card-right">
+          <button class="copy-btn" ${!hasIds ? "disabled" : ""}>Copy</button>
+          <span class="chevron">▾</span>
+        </div>
+      </div>
+      <div class="reg-body">
+        ${hasIds
+          ? `<div class="id-list">${recs.map(r => `<span class="id-item">${r.candidateId}</span>`).join("")}</div>`
+          : `<div class="empty-note">No candidates in this region</div>`
+        }
+      </div>
+    `;
+
+    // Expand/collapse
+    card.querySelector(".reg-card-hdr").addEventListener("click", (e) => {
+      if (e.target.classList.contains("copy-btn")) return;
+      card.classList.toggle("open");
+    });
+
+    // Copy button
+    const copyBtn = card.querySelector(".copy-btn");
+    copyBtn.addEventListener("click", async (e) => {
+      e.stopPropagation();
+      try {
+        await navigator.clipboard.writeText(ids);
+        copyBtn.textContent = "✓";
+        copyBtn.classList.add("copied");
+        setTimeout(() => { copyBtn.textContent = "Copy"; copyBtn.classList.remove("copied"); }, 2000);
+      } catch { prompt("Copy IDs:", ids); }
+    });
+
+    container.appendChild(card);
+  });
+
+  resultsEl.style.display = "flex";
+}
+
+// ── FETCH HANDLER ─────────────────────────────────────────────────────────
+document.getElementById("fetch-btn").addEventListener("click", async () => {
+  const btn       = document.getElementById("fetch-btn");
+  const statusEl  = document.getElementById("status");
+  const progWrap  = document.getElementById("prog-wrap");
+  const progFill  = document.getElementById("prog-fill");
+  const progLabel = document.getElementById("prog-label");
+  const resultsEl = document.getElementById("results");
+
+  btn.disabled = true;
+  btn.textContent = "Fetching…";
+  statusEl.className = "status-bar";
+  statusEl.textContent = "Getting token…";
+  progWrap.style.display = "block";
+  progFill.style.width = "0%";
+  resultsEl.style.display = "none";
+
+  const toDate   = fmtDate(new Date());
+  const fromDate = fmtDate(new Date(Date.now() - selectedDays * 86400000));
+
+  try {
+    statusEl.textContent = "Authenticating…";
+
+    const records = await fetchAllDropped(fromDate, toDate, (done, total) => {
+      const pct = total ? Math.round((done / total) * 100) : 0;
+      progFill.style.width = pct + "%";
+      progLabel.textContent = `${done} / ${total} days`;
+    });
+
+    lastResults = records;
+    progFill.style.width = "100%";
+    progLabel.textContent = `Done — ${records.length} unique records`;
+    statusEl.className = "status-bar ok";
+    statusEl.textContent = `✓ Fetched ${records.length} dropped candidates`;
+
+    const now = new Date();
+    document.getElementById("last-run").textContent =
+      `${now.toLocaleTimeString("en-US",{hour:"2-digit",minute:"2-digit"})}`;
+
+    renderResults(records);
+  } catch (e) {
+    statusEl.className = "status-bar err";
+    statusEl.textContent = `Error: ${e.message}`;
+    progWrap.style.display = "none";
+    console.error(e);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "⚡ Fetch Dropped Candidates";
+  }
+});
+</script>
+</body>
+</html>
