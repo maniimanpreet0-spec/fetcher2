@@ -2,742 +2,707 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8"/>
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1"/>
-<title>Dropped IDs — Nexus</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover"/>
+<title>Nexus Candidate Tracker</title>
 <style>
   :root {
-    --bg:        #0f0f14;
-    --surface:   #1a1a26;
-    --card:      #22222f;
-    --border:    #2e2e3e;
-    --accent:    #4f8ef7;
-    --accent2:   #7c5cbf;
-    --ok:        #2d9c5e;
-    --warn:      #c07c1a;
-    --danger:    #c03040;
-    --text:      #e8e8f0;
-    --muted:     #7a7a90;
-    --font:      -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-    --mono:      'Courier New', monospace;
-    --r:         12px;
-    --r-sm:      8px;
+    --bg:#0e0e15; --surface:#171722; --card:#1f1f2c; --card2:#262635;
+    --border:#2d2d3d; --accent:#4f8ef7; --accent2:#7c5cbf;
+    --ok:#2d9c5e; --warn:#c69226; --danger:#c84050;
+    --text:#e9e9f2; --muted:#7c7c92; --muted2:#9a9ab0;
+    --font:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
+    --mono:'Courier New',monospace; --r:12px; --r-sm:8px;
   }
-  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+  body{background:var(--bg);color:var(--text);font-family:var(--font);min-height:100dvh;padding-bottom:48px;}
 
-  body {
-    background: var(--bg);
-    color: var(--text);
-    font-family: var(--font);
-    min-height: 100dvh;
-    padding: 0 0 40px;
-  }
+  /* HEADER */
+  .hdr{background:var(--surface);border-bottom:1px solid var(--border);position:sticky;top:0;z-index:60;
+       padding:14px 16px 0;padding-top:max(14px,env(safe-area-inset-top));}
+  .hdr-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;}
+  .hdr-title{font-size:15px;font-weight:700;letter-spacing:-0.2px;}
+  .hdr-title span{color:var(--accent);}
+  .last-run{font-size:11px;color:var(--muted);}
 
-  /* ── HEADER ── */
-  .hdr {
-    background: var(--surface);
-    border-bottom: 1px solid var(--border);
-    padding: 16px 18px 14px;
-    position: sticky;
-    top: 0;
-    z-index: 50;
-  }
-  .hdr-top {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    margin-bottom: 12px;
-  }
-  .hdr-title {
-    font-size: 15px;
-    font-weight: 700;
-    letter-spacing: -0.2px;
-    color: var(--text);
-  }
-  .hdr-title span { color: var(--accent); }
+  /* MODE TABS */
+  .mode-tabs{display:flex;gap:0;border-bottom:1px solid var(--border);}
+  .mode-tab{flex:1;padding:11px 4px;font-size:13px;font-weight:600;color:var(--muted);background:none;
+            border:none;border-bottom:2px solid transparent;cursor:pointer;transition:all .15s;}
+  .mode-tab.active{color:var(--text);border-bottom-color:var(--accent);}
 
-  /* ── CONTROLS ── */
-  .controls {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-  }
-  .ctrl-row {
-    display: flex;
-    gap: 8px;
-    align-items: center;
-  }
-  .seg {
-    display: flex;
-    background: var(--card);
-    border: 1px solid var(--border);
-    border-radius: var(--r-sm);
-    overflow: hidden;
-    flex: 1;
-  }
-  .seg-btn {
-    flex: 1;
-    padding: 8px 4px;
-    font-size: 12px;
-    font-weight: 600;
-    color: var(--muted);
-    background: none;
-    border: none;
-    cursor: pointer;
-    transition: all 0.15s;
-    white-space: nowrap;
-  }
-  .seg-btn.active {
-    background: var(--accent);
-    color: #fff;
-  }
+  /* PANELS */
+  .panel{display:none;padding:14px 16px;}
+  .panel.active{display:block;}
 
-  .day-seg {
-    display: flex;
-    background: var(--card);
-    border: 1px solid var(--border);
-    border-radius: var(--r-sm);
-    overflow: hidden;
-  }
-  .day-btn {
-    padding: 8px 14px;
-    font-size: 12px;
-    font-weight: 600;
-    color: var(--muted);
-    background: none;
-    border: none;
-    cursor: pointer;
-    transition: all 0.15s;
-  }
-  .day-btn.active {
-    background: var(--accent2);
-    color: #fff;
-  }
+  .section-label{font-size:10px;font-weight:700;color:var(--muted);text-transform:uppercase;
+                 letter-spacing:0.7px;margin:0 0 8px;}
+  .divider{border:none;border-top:1px solid var(--border);margin:14px 0;}
 
-  /* ── FETCH BUTTON ── */
-  .fetch-btn {
-    width: 100%;
-    padding: 14px;
-    background: linear-gradient(135deg, var(--accent), var(--accent2));
-    color: #fff;
-    border: none;
-    border-radius: var(--r);
-    font-size: 15px;
-    font-weight: 700;
-    cursor: pointer;
-    letter-spacing: 0.2px;
-    transition: opacity 0.15s;
-    margin: 10px 18px 0;
-    width: calc(100% - 36px);
-  }
-  .fetch-btn:active { opacity: 0.8; }
-  .fetch-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+  /* DATE INPUTS */
+  .date-row{display:flex;gap:10px;margin-bottom:6px;}
+  .date-wrap{flex:1;}
+  .date-wrap label{display:block;font-size:11px;color:var(--muted);margin-bottom:4px;}
+  .date-input{width:100%;padding:9px 10px;background:var(--card);border:1px solid var(--border);
+              border-radius:var(--r-sm);color:var(--text);font-size:13px;font-family:var(--font);
+              outline:none;color-scheme:dark;}
+  .date-input:focus{border-color:var(--accent);}
 
-  /* ── STATUS BAR ── */
-  .status-bar {
-    margin: 10px 18px 0;
-    font-size: 12px;
-    color: var(--muted);
-    min-height: 16px;
-    text-align: center;
-  }
-  .status-bar.err { color: var(--danger); }
-  .status-bar.ok  { color: var(--ok); }
+  /* SEGMENTED */
+  .seg{display:flex;background:var(--card);border:1px solid var(--border);border-radius:var(--r-sm);
+       overflow:hidden;}
+  .seg-btn{flex:1;padding:9px 4px;font-size:12px;font-weight:600;color:var(--muted);background:none;
+           border:none;cursor:pointer;transition:all .15s;white-space:nowrap;}
+  .seg-btn.active{background:var(--accent);color:#fff;}
+  .seg.alt .seg-btn.active{background:var(--accent2);}
 
-  /* ── PROGRESS ── */
-  .prog-wrap {
-    margin: 8px 18px 0;
-    display: none;
-  }
-  .prog-track {
-    height: 4px;
-    background: var(--border);
-    border-radius: 2px;
-    overflow: hidden;
-  }
-  .prog-fill {
-    height: 100%;
-    background: linear-gradient(90deg, var(--accent), var(--accent2));
-    border-radius: 2px;
-    width: 0%;
-    transition: width 0.25s ease;
-  }
-  .prog-label {
-    font-size: 11px;
-    color: var(--muted);
-    text-align: center;
-    margin-top: 4px;
-  }
+  /* SELECT */
+  .sel{width:100%;padding:10px;background:var(--card);border:1px solid var(--border);
+       border-radius:var(--r-sm);color:var(--text);font-size:13px;outline:none;color-scheme:dark;}
+  .sel:focus{border-color:var(--accent);}
 
-  /* ── RESULTS ── */
-  .results {
-    margin-top: 14px;
-    padding: 0 18px;
-    display: none;
-    flex-direction: column;
-    gap: 10px;
-  }
+  /* TEXT INPUT */
+  .txt{width:100%;padding:10px;background:var(--card);border:1px solid var(--border);
+       border-radius:var(--r-sm);color:var(--text);font-size:13px;outline:none;}
+  .txt:focus{border-color:var(--accent);}
+  .txt::placeholder{color:var(--muted);}
 
-  .results-hdr {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-  }
-  .results-title {
-    font-size: 13px;
-    font-weight: 700;
-    color: var(--text);
-  }
-  .copy-all-btn {
-    font-size: 11px;
-    padding: 5px 12px;
-    background: var(--surface);
-    border: 1px solid var(--border);
-    color: var(--text);
-    border-radius: 6px;
-    cursor: pointer;
-    font-weight: 600;
-    transition: all 0.15s;
-  }
-  .copy-all-btn.copied { background: var(--ok); border-color: var(--ok); color: #fff; }
+  /* TOGGLE ROW */
+  .toggle-row{display:flex;align-items:center;justify-content:space-between;background:var(--card);
+              border:1px solid var(--border);border-radius:var(--r-sm);padding:10px 12px;margin-bottom:10px;gap:10px;}
+  .toggle-row .tlabel{font-size:12px;color:var(--text);}
+  .switch{position:relative;width:40px;height:22px;flex-shrink:0;}
+  .switch input{opacity:0;width:0;height:0;}
+  .slider{position:absolute;inset:0;background:var(--border);border-radius:22px;cursor:pointer;transition:.2s;}
+  .slider:before{content:'';position:absolute;width:16px;height:16px;left:3px;top:3px;background:#fff;
+                 border-radius:50%;transition:.2s;}
+  .switch input:checked + .slider{background:var(--accent);}
+  .switch input:checked + .slider:before{transform:translateX(18px);}
 
-  /* ── REGION CARD ── */
-  .reg-card {
-    background: var(--card);
-    border: 1px solid var(--border);
-    border-radius: var(--r);
-    overflow: hidden;
-  }
-  .reg-card-hdr {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 12px 14px;
-    background: var(--surface);
-    border-bottom: 1px solid var(--border);
-    cursor: pointer;
-    user-select: none;
-  }
-  .reg-card-left {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-  }
-  .reg-label {
-    font-size: 13px;
-    font-weight: 700;
-    color: var(--text);
-  }
-  .reg-count {
-    font-size: 11px;
-    background: var(--accent);
-    color: #fff;
-    border-radius: 20px;
-    padding: 2px 8px;
-    font-weight: 700;
-  }
-  .reg-count.zero {
-    background: var(--border);
-    color: var(--muted);
-  }
-  .reg-card-right {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-  }
-  .copy-btn {
-    font-size: 11px;
-    padding: 5px 11px;
-    background: var(--accent);
-    color: #fff;
-    border: none;
-    border-radius: 6px;
-    cursor: pointer;
-    font-weight: 700;
-    transition: all 0.15s;
-    white-space: nowrap;
-  }
-  .copy-btn:active { opacity: 0.8; }
-  .copy-btn.copied { background: var(--ok); }
-  .copy-btn:disabled { opacity: 0.3; cursor: not-allowed; }
+  .leap-right{display:flex;align-items:center;gap:8px;}
+  .leap-sel{font-size:12px;padding:5px 8px;background:var(--card2);border:1px solid var(--border);
+            border-radius:6px;color:var(--text);outline:none;display:none;color-scheme:dark;}
 
-  .chevron {
-    color: var(--muted);
-    font-size: 14px;
-    transition: transform 0.2s;
-    line-height: 1;
-  }
-  .reg-card.open .chevron { transform: rotate(180deg); }
+  /* CLUSTER */
+  .cluster-hdr{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;}
+  .mini-btn{font-size:11px;padding:4px 10px;background:var(--accent);color:#fff;border:none;
+            border-radius:5px;cursor:pointer;font-weight:600;}
+  .cluster-list{max-height:200px;overflow-y:auto;border:1px solid var(--border);border-radius:var(--r-sm);
+                background:var(--card);padding:4px 0;}
+  .cluster-item{display:flex;align-items:center;gap:10px;padding:7px 12px;font-size:13px;cursor:pointer;}
+  .cluster-item:active{background:var(--card2);}
+  .cluster-item input{width:16px;height:16px;accent-color:var(--accent);flex-shrink:0;}
+  .cluster-count{font-size:11px;color:var(--muted);text-align:right;margin-top:5px;}
 
-  .reg-body {
-    display: none;
-    padding: 10px 14px;
-    max-height: 220px;
-    overflow-y: auto;
-  }
-  .reg-card.open .reg-body { display: block; }
+  .info-note{font-size:12px;color:var(--muted);line-height:1.5;padding:4px 0 10px;}
 
-  .id-list {
-    font-family: var(--mono);
-    font-size: 12px;
-    color: var(--muted);
-    line-height: 2;
-    word-break: break-all;
-  }
-  .id-list .id-item {
-    display: block;
-    color: var(--text);
-  }
+  /* FETCH BTN */
+  .fetch-btn{width:100%;padding:14px;background:linear-gradient(135deg,var(--accent),var(--accent2));
+             color:#fff;border:none;border-radius:var(--r);font-size:15px;font-weight:700;cursor:pointer;
+             letter-spacing:.2px;margin-top:6px;transition:opacity .15s;}
+  .fetch-btn:active{opacity:.8;}
+  .fetch-btn:disabled{opacity:.4;cursor:not-allowed;}
 
-  .empty-note {
-    font-size: 12px;
-    color: var(--muted);
-    padding: 6px 0;
-    font-style: italic;
-  }
+  .status-bar{font-size:12px;color:var(--muted);text-align:center;min-height:16px;margin-top:10px;}
+  .status-bar.err{color:var(--danger);}
+  .status-bar.ok{color:var(--ok);}
 
-  /* ── REGION TABS (nursing / allied toggle) ── */
-  .type-toggle {
-    display: flex;
-    background: var(--card);
-    border: 1px solid var(--border);
-    border-radius: var(--r-sm);
-    overflow: hidden;
-    flex: 1;
-  }
-  .type-btn {
-    flex: 1;
-    padding: 8px 4px;
-    font-size: 12px;
-    font-weight: 600;
-    color: var(--muted);
-    background: none;
-    border: none;
-    cursor: pointer;
-    transition: all 0.15s;
-  }
-  .type-btn.active { background: var(--accent2); color: #fff; }
+  /* PROGRESS */
+  .prog-wrap{margin-top:10px;display:none;}
+  .prog-track{height:4px;background:var(--border);border-radius:2px;overflow:hidden;}
+  .prog-fill{height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2));
+             border-radius:2px;width:0%;transition:width .25s ease;}
+  .prog-ctrl{display:flex;align-items:center;justify-content:space-between;margin-top:6px;gap:8px;}
+  .prog-label{font-size:11px;color:var(--muted);}
+  .prog-btns{display:flex;gap:6px;}
+  .prog-btn{font-size:11px;padding:4px 12px;border:none;border-radius:5px;cursor:pointer;font-weight:600;color:#fff;}
+  .pause-btn{background:var(--warn);}
+  .pause-btn.paused{background:var(--ok);}
+  .cancel-btn{background:var(--danger);}
+
+  /* RESULTS */
+  .results{display:none;padding:0 16px;margin-top:14px;}
+  .results-hdr{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;}
+  .results-title{font-size:13px;font-weight:700;}
+  .results-title small{color:var(--muted);font-weight:500;}
+  .copy-all{font-size:11px;padding:6px 12px;background:var(--surface);border:1px solid var(--border);
+            color:var(--text);border-radius:6px;cursor:pointer;font-weight:600;transition:all .15s;}
+  .copy-all.copied{background:var(--ok);border-color:var(--ok);color:#fff;}
+
+  .reg-card{background:var(--card);border:1px solid var(--border);border-radius:var(--r);
+            overflow:hidden;margin-bottom:10px;}
+  .reg-hdr{display:flex;align-items:center;justify-content:space-between;padding:12px 14px;
+           background:var(--surface);cursor:pointer;user-select:none;}
+  .reg-left{display:flex;align-items:center;gap:10px;}
+  .reg-name{font-size:13px;font-weight:700;}
+  .reg-badge{font-size:11px;background:var(--accent);color:#fff;border-radius:20px;padding:2px 9px;font-weight:700;}
+  .reg-badge.zero{background:var(--border);color:var(--muted);}
+  .reg-right{display:flex;align-items:center;gap:8px;}
+  .copy-btn{font-size:11px;padding:6px 12px;background:var(--accent);color:#fff;border:none;
+            border-radius:6px;cursor:pointer;font-weight:700;}
+  .copy-btn:active{opacity:.8;}
+  .copy-btn.copied{background:var(--ok);}
+  .copy-btn:disabled{opacity:.3;}
+  .chev{color:var(--muted);font-size:13px;transition:transform .2s;}
+  .reg-card.open .chev{transform:rotate(180deg);}
+  .reg-body{display:none;padding:6px 0;max-height:260px;overflow-y:auto;}
+  .reg-card.open .reg-body{display:block;}
+  .crow{display:flex;align-items:center;justify-content:space-between;padding:6px 14px;
+        font-size:12px;border-top:1px solid var(--border);}
+  .crow:first-child{border-top:none;}
+  .crow .cid{font-family:var(--mono);color:var(--text);}
+  .crow .cmeta{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:11px;}
+  .leap{font-weight:700;}
+  .leap.hi{color:var(--ok);} .leap.mid{color:var(--warn);} .leap.lo{color:var(--danger);}
+  .empty{font-size:12px;color:var(--muted);font-style:italic;padding:8px 14px;}
 </style>
 </head>
 <body>
 
 <div class="hdr">
   <div class="hdr-top">
-    <div class="hdr-title">📋 <span>Dropped</span> IDs</div>
-    <div style="font-size:11px;color:var(--muted)" id="last-run"></div>
+    <div class="hdr-title">📋 Nexus <span>Tracker</span></div>
+    <div class="last-run" id="last-run"></div>
   </div>
-  <div class="controls">
-    <div class="ctrl-row">
-      <div style="font-size:12px;color:var(--muted);white-space:nowrap">Days back:</div>
-      <div class="day-seg">
-        <button class="day-btn active" data-days="1">1d</button>
-        <button class="day-btn" data-days="2">2d</button>
-        <button class="day-btn" data-days="3">3d</button>
-        <button class="day-btn" data-days="7">7d</button>
-      </div>
-      <div class="type-toggle">
-        <button class="type-btn active" data-type="N">Nursing</button>
-        <button class="type-btn" data-type="A">Allied</button>
-        <button class="type-btn" data-type="all">All</button>
-      </div>
+  <div class="mode-tabs">
+    <button class="mode-tab active" data-mode="drop">🔓 Recruiter Drop</button>
+    <button class="mode-tab" data-mode="status">🔄 Status Change</button>
+  </div>
+</div>
+
+<!-- DROP PANEL -->
+<div class="panel active" id="panel-drop">
+  <div class="section-label">Date Range</div>
+  <div class="date-row">
+    <div class="date-wrap"><label>From</label><input type="date" class="date-input" id="drop-from"></div>
+    <div class="date-wrap"><label>To</label><input type="date" class="date-input" id="drop-to"></div>
+  </div>
+
+  <hr class="divider">
+  <div class="section-label">Filter Mode</div>
+  <div class="seg" id="drop-filtermode" style="margin-bottom:12px;">
+    <button class="seg-btn active" data-fm="region">By Region</button>
+    <button class="seg-btn" data-fm="recruiter">By Recruiter</button>
+    <button class="seg-btn" data-fm="all">All → None</button>
+  </div>
+
+  <div id="fm-region">
+    <select class="sel" id="region-select">
+      <option value="all">— All regions —</option>
+      <option value="R1N">R1N — Region 1 Nursing</option>
+      <option value="R2N">R2N — Region 2 Nursing</option>
+      <option value="R3N" selected>R3N — Region 3 Nursing</option>
+      <option value="R4N">R4N — Region 4 Nursing</option>
+      <option value="R5N">R5N — Region 5 Nursing</option>
+      <option value="R1A">R1A — Region 1 Allied</option>
+      <option value="R2A">R2A — Region 2 Allied</option>
+      <option value="R3A">R3A — Region 3 Allied</option>
+      <option value="R4A">R4A — Region 4 Allied</option>
+      <option value="R5A">R5A — Region 5 Allied</option>
+    </select>
+  </div>
+
+  <div id="fm-recruiter" style="display:none;">
+    <div class="seg alt" style="margin-bottom:10px;">
+      <button class="seg-btn active" data-recmode="single">Search Name</button>
+      <button class="seg-btn" data-recmode="cluster">My Cluster</button>
     </div>
-    <div class="ctrl-row">
-      <div style="font-size:12px;color:var(--muted);white-space:nowrap">Region:</div>
-      <div class="seg" id="region-seg">
-        <button class="seg-btn active" data-r="all">All</button>
-        <button class="seg-btn" data-r="1">R1</button>
-        <button class="seg-btn" data-r="2">R2</button>
-        <button class="seg-btn" data-r="3">R3</button>
-        <button class="seg-btn" data-r="4">R4</button>
-        <button class="seg-btn" data-r="5">R5</button>
+    <div id="rec-single">
+      <input class="txt" id="recruiter-input" type="text" placeholder="e.g. Mac, Akanksha Singh…">
+    </div>
+    <div id="rec-cluster" style="display:none;">
+      <div class="cluster-hdr">
+        <span class="section-label" style="margin:0;">My Cluster Recruiters</span>
+        <button class="mini-btn" id="cluster-all">Select All</button>
+      </div>
+      <div class="cluster-list" id="cluster-list"></div>
+      <div class="cluster-count" id="cluster-count">0 selected</div>
+    </div>
+  </div>
+
+  <div id="fm-all" style="display:none;">
+    <div class="info-note">Matches every candidate whose recruiter was set to None in the range. Bucketed by region.</div>
+  </div>
+
+  <hr class="divider">
+  <div class="section-label">Profession</div>
+  <div class="seg" id="drop-prof" style="margin-bottom:12px;">
+    <button class="seg-btn active" data-prof="rn">RN only</button>
+    <button class="seg-btn" data-prof="other">Other</button>
+    <button class="seg-btn" data-prof="all">All</button>
+  </div>
+
+  <div class="toggle-row">
+    <span class="tlabel">🔒 Only unassigned</span>
+    <label class="switch"><input type="checkbox" id="drop-unassigned" checked><span class="slider"></span></label>
+  </div>
+  <div class="toggle-row">
+    <span class="tlabel">🌱 Min Leap %</span>
+    <div class="leap-right">
+      <label class="switch"><input type="checkbox" id="drop-leap-tog"><span class="slider"></span></label>
+      <select class="leap-sel" id="drop-leap-sel">
+        <option value="100">100%+</option><option value="75">75%+</option>
+        <option value="50">50%+</option><option value="25">25%+</option><option value="1">1%+</option>
+      </select>
+    </div>
+  </div>
+
+  <button class="fetch-btn" id="drop-fetch">⚡ Fetch Candidates</button>
+  <div class="status-bar" id="drop-status"></div>
+  <div class="prog-wrap" id="drop-prog">
+    <div class="prog-track"><div class="prog-fill" id="drop-prog-fill"></div></div>
+    <div class="prog-ctrl">
+      <span class="prog-label" id="drop-prog-label">0 / 0</span>
+      <div class="prog-btns">
+        <button class="prog-btn pause-btn" id="drop-pause">Pause</button>
+        <button class="prog-btn cancel-btn" id="drop-cancel">Cancel</button>
       </div>
     </div>
   </div>
 </div>
 
-<button class="fetch-btn" id="fetch-btn">⚡ Fetch Dropped Candidates</button>
+<!-- STATUS PANEL -->
+<div class="panel" id="panel-status">
+  <div class="section-label">Date Range</div>
+  <div class="date-row">
+    <div class="date-wrap"><label>From</label><input type="date" class="date-input" id="st-from"></div>
+    <div class="date-wrap"><label>To</label><input type="date" class="date-input" id="st-to"></div>
+  </div>
 
-<div class="status-bar" id="status"></div>
+  <hr class="divider">
+  <div class="section-label">Profession</div>
+  <div class="seg" id="st-prof" style="margin-bottom:12px;">
+    <button class="seg-btn active" data-prof="rn">RN only</button>
+    <button class="seg-btn" data-prof="other">Other</button>
+    <button class="seg-btn" data-prof="all">All</button>
+  </div>
 
-<div class="prog-wrap" id="prog-wrap">
-  <div class="prog-track"><div class="prog-fill" id="prog-fill"></div></div>
-  <div class="prog-label" id="prog-label">Fetching…</div>
+  <div class="toggle-row">
+    <span class="tlabel">🔒 Only unassigned</span>
+    <label class="switch"><input type="checkbox" id="st-unassigned" checked><span class="slider"></span></label>
+  </div>
+  <div class="toggle-row">
+    <span class="tlabel">🌱 Min Leap %</span>
+    <div class="leap-right">
+      <label class="switch"><input type="checkbox" id="st-leap-tog"><span class="slider"></span></label>
+      <select class="leap-sel" id="st-leap-sel">
+        <option value="100">100%+</option><option value="75">75%+</option>
+        <option value="50">50%+</option><option value="25">25%+</option><option value="1">1%+</option>
+      </select>
+    </div>
+  </div>
+
+  <button class="fetch-btn" id="st-fetch">⚡ Fetch Status Changes</button>
+  <div class="status-bar" id="st-status"></div>
+  <div class="prog-wrap" id="st-prog">
+    <div class="prog-track"><div class="prog-fill" id="st-prog-fill"></div></div>
+    <div class="prog-ctrl">
+      <span class="prog-label" id="st-prog-label">0 / 0</span>
+      <div class="prog-btns">
+        <button class="prog-btn pause-btn" id="st-pause">Pause</button>
+        <button class="prog-btn cancel-btn" id="st-cancel">Cancel</button>
+      </div>
+    </div>
+  </div>
 </div>
 
+<!-- RESULTS (shared) -->
 <div class="results" id="results">
   <div class="results-hdr">
     <div class="results-title" id="results-title">Results</div>
-    <button class="copy-all-btn" id="copy-all-btn">Copy All</button>
+    <button class="copy-all" id="copy-all">Copy All</button>
   </div>
-  <div id="cards-container"></div>
+  <div id="cards"></div>
 </div>
 
 <script>
+"use strict";
+
 // ── CONFIG ────────────────────────────────────────────────────────────────
 const API_BASE   = "https://api-nexus.laboredge.com";
 const JOURNAL_EP = `${API_BASE}/api/reports-service/v1/reports/candidatejournal/search`;
+const NOTE_TYPE_IDS = [3];   // ⚠️ if Status Change comes back empty, this likely needs another id
 
-// ── TOKEN ─────────────────────────────────────────────────────────────────
+// ── TOKEN (unchanged — this is the part that works) ───────────────────────
 const _nh = {
-  BASIC_AUTH: "Basic bmV4dXM6NXM6Nn5EcEhaelcmVFoj",
-  IPS: ["14.98.207.106","182.78.141.94","203.189.252.66","139.5.16.130","203.189.252.67"],
-  username: "mac.s@cynethealth.com",
-  password: "8130712310@Aa2",
-  orgCode:  "cynet",
-  TOKEN_KEY: "__nexus_script_token__",
+  BASIC_AUTH:"Basic bmV4dXM6NXM6Nn5EcEhaelcmVFoj",
+  IPS:["14.98.207.106","182.78.141.94","203.189.252.66","139.5.16.130","203.189.252.67"],
+  username:"mac.s@cynethealth.com", password:"8130712310@Aa2", orgCode:"cynet",
+  TOKEN_KEY:"__nexus_script_token__",
 };
+const decodeJwt=t=>{try{return JSON.parse(atob(t.split(".")[1]));}catch{return null;}};
+const isTokenValid=(t,buf=60)=>t&&decodeJwt(t)?.exp>Math.floor(Date.now()/1000)+buf;
 
-const decodeJwt    = t => { try { return JSON.parse(atob(t.split(".")[1])); } catch { return null; } };
-const isTokenValid = (t, buf = 60) => t && decodeJwt(t)?.exp > Math.floor(Date.now() / 1000) + buf;
-
-async function getNexusToken() {
-  try {
-    const raw = sessionStorage.getItem(_nh.TOKEN_KEY);
-    if (raw) { const { access_token } = JSON.parse(raw); if (isTokenValid(access_token)) return access_token; }
-  } catch {}
-  try { const ls = localStorage.getItem("v1_ACCESS_TOKEN"); if (isTokenValid(ls)) return ls; } catch {}
-
-  // MFA signin first
-  await fetch(`${API_BASE}/api/user-service/v1/insecure/mfa/signin?organizationCode=${_nh.orgCode}`, {
-    method: "POST",
-    headers: { accept: "application/json, text/plain, */*", "content-type": "application/json" },
-    credentials: "omit", mode: "cors",
-    body: JSON.stringify({ userName: _nh.username, password: _nh.password, organizationCode: _nh.orgCode }),
-  }).catch(() => {});
-
-  const body = new URLSearchParams({
-    username: _nh.username, password: _nh.password,
-    organizationCode: _nh.orgCode, grant_type: "password", authenticationCode: "",
-  }).toString();
-
-  for (const ip of _nh.IPS) {
-    try {
-      const res = await fetch(`${API_BASE}/auth/oauth2/token`, {
-        method: "POST",
-        headers: {
-          accept: "application/json, text/plain, */*",
-          authorization: _nh.BASIC_AUTH,
-          "content-type": "application/x-www-form-urlencoded; charset=UTF-8",
-          "X-Forwarded-For": ip, "X-Real-IP": ip,
-        },
-        credentials: "omit", mode: "cors",
-        body,
+async function getNexusToken(){
+  try{const raw=sessionStorage.getItem(_nh.TOKEN_KEY);if(raw){const{access_token}=JSON.parse(raw);if(isTokenValid(access_token))return access_token;}}catch{}
+  try{const ls=localStorage.getItem("v1_ACCESS_TOKEN");if(isTokenValid(ls))return ls;}catch{}
+  await fetch(`${API_BASE}/api/user-service/v1/insecure/mfa/signin?organizationCode=${_nh.orgCode}`,{
+    method:"POST",headers:{accept:"application/json, text/plain, */*","content-type":"application/json"},
+    credentials:"omit",mode:"cors",
+    body:JSON.stringify({userName:_nh.username,password:_nh.password,organizationCode:_nh.orgCode}),
+  }).catch(()=>{});
+  const body=new URLSearchParams({username:_nh.username,password:_nh.password,organizationCode:_nh.orgCode,grant_type:"password",authenticationCode:""}).toString();
+  for(const ip of _nh.IPS){
+    try{
+      const res=await fetch(`${API_BASE}/auth/oauth2/token`,{
+        method:"POST",
+        headers:{accept:"application/json, text/plain, */*",authorization:_nh.BASIC_AUTH,
+                 "content-type":"application/x-www-form-urlencoded; charset=UTF-8","X-Forwarded-For":ip,"X-Real-IP":ip},
+        credentials:"omit",mode:"cors",body,
       });
-      const data = await res.json();
-      if (data.access_token) {
-        try { sessionStorage.setItem(_nh.TOKEN_KEY, JSON.stringify({ access_token: data.access_token })); } catch {}
-        try { localStorage.setItem("v1_ACCESS_TOKEN", data.access_token); } catch {}
+      const data=await res.json();
+      if(data.access_token){
+        try{sessionStorage.setItem(_nh.TOKEN_KEY,JSON.stringify({access_token:data.access_token}));}catch{}
+        try{localStorage.setItem("v1_ACCESS_TOKEN",data.access_token);}catch{}
         return data.access_token;
       }
-    } catch {}
+    }catch{}
   }
   throw new Error("All IPs failed — could not get token.");
 }
 
-// ── REGION MAPPING ────────────────────────────────────────────────────────
-const STATE_TO_REGION_NUM = {
+// ── CLUSTER ───────────────────────────────────────────────────────────────
+const CLUSTER_RECRUITERS=[
+  "Masroor Ahmed","Hemaang Arora","Divyanshi Bhardwaj","Teena Bhasin","Pankaj Bhatt",
+  "Sayali Bhosale","Rupali Chandel","Shabnam Chaudhary","Ricky Copper","Pooja Dabral",
+  "Mohini Dubey","Utkarsh Gupta","Ashfaq Khan","Farheen Khan","Riya Kumari",
+  "Twinkle Malia","Somya Nandini","Aditya Raj","Ankita Ram","Monika Singh",
+];
+
+// ── REGION ────────────────────────────────────────────────────────────────
+const STATE_TO_REGION_NUM={
   NY:1,NJ:1,MA:1,CT:1,RI:1,NH:1,VT:1,ME:1,
   MD:2,DC:2,VA:2,NC:2,SC:2,GA:2,FL:2,PA:2,DE:2,WV:2,
   IL:3,IN:3,MI:3,OH:3,WI:3,KY:3,NE:3,MN:3,ND:3,SD:3,
   TX:4,OK:4,LA:4,AR:4,MS:4,AL:4,TN:4,KS:4,MO:4,
   CA:5,AZ:5,NM:5,WA:5,OR:5,CO:5,UT:5,MT:5,WY:5,ID:5,NV:5,AK:5,HI:5,
 };
-
-function getRegionCode(r) {
-  const state = (r.state || "").toUpperCase().trim();
-  const num   = STATE_TO_REGION_NUM[state];
-  if (!num) return null;
-  const isNursing = (r.professionName || "").toUpperCase() === "RN";
-  return `R${num}${isNursing ? "N" : "A"}`;
+function getRegionCode(r){
+  const st=(r.state||"").toUpperCase().trim();
+  const num=STATE_TO_REGION_NUM[st];
+  if(!num)return null;
+  const isRN=(r.professionName||"").toUpperCase()==="RN";
+  return `R${num}${isRN?"N":"A"}`;
 }
+const REGION_LABELS={
+  R1N:"R1 Nursing",R2N:"R2 Nursing",R3N:"R3 Nursing",R4N:"R4 Nursing",R5N:"R5 Nursing",
+  R1A:"R1 Allied",R2A:"R2 Allied",R3A:"R3 Allied",R4A:"R4 Allied",R5A:"R5 Allied",Unknown:"Unknown",
+};
+
+// ── NOTE PARSERS ──────────────────────────────────────────────────────────
+function extractDropRecruiter(note){
+  const m=(note||"").match(/changed from (.+?)\s*\([^)]+\)\s+to None/i);
+  return m?m[1].trim():null;
+}
+function extractFromStatus(note){
+  const m=(note||"").match(/Status (?:changed|was updated) from (.+?) to Prospect/i);
+  return m?m[1].trim():null;
+}
+const isDropNote=n=>extractDropRecruiter(n)!==null;
+const isStatusNote=n=>extractFromStatus(n)!==null;
 
 // ── DATE HELPERS ──────────────────────────────────────────────────────────
-function fmtDate(d) {
-  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
-}
-function dailyWindows(from, to) {
-  const wins = [];
-  let cur = new Date(from + "T00:00:00");
-  const end = new Date(to + "T00:00:00");
-  while (cur < end) {
-    const nxt = new Date(cur); nxt.setDate(nxt.getDate() + 1);
-    wins.push([fmtDate(cur), fmtDate(nxt > end ? end : nxt)]);
-    cur = nxt;
-  }
-  return wins;
+function fmtDate(d){return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;}
+function dailyWindows(from,to){
+  const w=[];let cur=new Date(from+"T00:00:00");const end=new Date(to+"T00:00:00");
+  if(cur.getTime()===end.getTime()){end.setDate(end.getDate()+1);} // single-day → 1 window
+  while(cur<end){const nxt=new Date(cur);nxt.setDate(nxt.getDate()+1);w.push([fmtDate(cur),fmtDate(nxt>end?end:nxt)]);cur=nxt;}
+  return w;
 }
 
 // ── FETCH ─────────────────────────────────────────────────────────────────
-const POOL = 6;
-
-async function fetchWindow(token, from, to) {
-  for (let attempt = 0; attempt < 4; attempt++) {
-    try {
-      const res = await fetch(JOURNAL_EP, {
-        method: "POST",
-        headers: {
-          accept: "application/json, text/plain, */*",
-          authorization: `Bearer ${token}`,
-          "content-type": "application/json",
-        },
-        credentials: "omit", mode: "cors",
-        body: JSON.stringify({
-          createdDate: [from, to],
-          createdDateTimeFrame: null, offeringId: null, recruiterId: null,
-          noteTypeIds: [3], loggedByUserIds: [1],
-          credentialSpecialistId: null, primaryDivisionId: null,
-          firstName: null, lastName: null, keyword: null, candidateStatusIds: null,
-          staffingSpecialistIds: null,
-          pagingSortingDetails: { start: 0, maxRowsToFetch: 9999, sortField: "loggedDate", sortOrder: -1 },
-          recruiterIds: [], credentialSpecialistIds: [],
-          currentDate: to, timezone: "America/New_York",
-        }),
+const POOL=6;
+function buildPayload(from,to){
+  return {
+    createdDate:[from,to],createdDateTimeFrame:null,offeringId:null,recruiterId:null,
+    noteTypeIds:NOTE_TYPE_IDS,loggedByUserIds:[1],
+    credentialSpecialistId:null,primaryDivisionId:null,
+    firstName:null,lastName:null,keyword:null,candidateStatusIds:null,staffingSpecialistIds:null,
+    pagingSortingDetails:{start:0,maxRowsToFetch:9999,sortField:"loggedDate",sortOrder:-1},
+    recruiterIds:[],credentialSpecialistIds:[],currentDate:to,timezone:"America/New_York",
+  };
+}
+async function fetchWindow(token,from,to,signal){
+  for(let a=0;a<4;a++){
+    try{
+      if(signal?.aborted)throw new DOMException("Aborted","AbortError");
+      const res=await fetch(JOURNAL_EP,{
+        method:"POST",
+        headers:{accept:"application/json, text/plain, */*",authorization:`Bearer ${token}`,"content-type":"application/json"},
+        credentials:"omit",mode:"cors",body:JSON.stringify(buildPayload(from,to)),signal,
       });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      if(!res.ok)throw new Error(`HTTP ${res.status}`);
       return await res.json();
-    } catch (e) {
-      if (attempt === 3) throw e;
-      await new Promise(r => setTimeout(r, 800 * Math.pow(2, attempt)));
+    }catch(e){
+      if(e.name==="AbortError")throw e;
+      if(a===3)throw e;
+      await new Promise(r=>setTimeout(r,700*Math.pow(2,a)));
     }
   }
 }
 
-async function fetchAllDropped(dateFrom, dateTo, onProgress) {
-  const token  = await getNexusToken();
-  const wins   = dailyWindows(dateFrom, dateTo);
-  const total  = wins.length;
-  let   done   = 0;
-  const all    = [];
-
-  let qi = 0;
-  async function worker() {
-    while (qi < wins.length) {
-      const idx = qi++;
-      if (idx >= wins.length) break;
-      const [from, to] = wins[idx];
-      try {
-        const data = await fetchWindow(token, from, to);
-        if (data?.records?.length) {
-          for (const r of data.records) {
-            all.push({
-              candidateId:    r.candidateId,
-              professionName: r.professionName,
-              state:          r.state,
-              recruiterName:  r.recruiterName,
-            });
-          }
+// control: {isPaused():bool, signal}
+async function fetchRange(from,to,onProgress,control){
+  const token=await getNexusToken();
+  const wins=dailyWindows(from,to);
+  const total=wins.length;let done=0;
+  const all=[];let qi=0;
+  const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+  async function worker(){
+    while(qi<wins.length){
+      while(control?.isPaused()&&!control?.signal?.aborted){await sleep(200);}
+      if(control?.signal?.aborted)throw new DOMException("Aborted","AbortError");
+      const idx=qi++;if(idx>=wins.length)break;
+      const[f,t]=wins[idx];
+      try{
+        const data=await fetchWindow(token,f,t,control?.signal);
+        for(const r of (data?.records||[])){
+          all.push({
+            candidateId:r.candidateId,candidateName:r.candidateName,journalNotes:r.journalNotes,
+            loggedDate:r.loggedDate,recruiterName:r.recruiterName,professionName:r.professionName,
+            state:r.state,leapPercentage:r.leapPercentage,
+          });
         }
-      } catch (e) { console.warn(`Window ${from} failed:`, e.message); }
-      done++;
-      onProgress(done, total);
+      }catch(e){if(e.name==="AbortError")throw e;console.warn(`win ${f} failed:`,e.message);}
+      done++;onProgress(done,total);
     }
   }
-
-  await Promise.all(Array.from({ length: POOL }, worker));
-
-  // Dedupe by candidateId
-  const seen = new Set();
-  return all.filter(r => { if (seen.has(r.candidateId)) return false; seen.add(r.candidateId); return true; });
+  await Promise.all(Array.from({length:POOL},worker));
+  return all;
 }
 
 // ── STATE ─────────────────────────────────────────────────────────────────
-let selectedDays   = 1;
-let selectedRegion = "all";   // "all" | "1"…"5"
-let selectedType   = "N";     // "N" | "A" | "all"
-let lastResults    = null;
-
-// ── SEGMENT CONTROLS ──────────────────────────────────────────────────────
-document.querySelectorAll(".day-btn").forEach(b => {
-  b.addEventListener("click", () => {
-    selectedDays = parseInt(b.dataset.days);
-    document.querySelectorAll(".day-btn").forEach(x => x.classList.toggle("active", x === b));
-  });
-});
-
-document.querySelectorAll("#region-seg .seg-btn").forEach(b => {
-  b.addEventListener("click", () => {
-    selectedRegion = b.dataset.r;
-    document.querySelectorAll("#region-seg .seg-btn").forEach(x => x.classList.toggle("active", x === b));
-    if (lastResults) renderResults(lastResults);
-  });
-});
-
-document.querySelectorAll(".type-btn").forEach(b => {
-  b.addEventListener("click", () => {
-    selectedType = b.dataset.type;
-    document.querySelectorAll(".type-btn").forEach(x => x.classList.toggle("active", x === b));
-    if (lastResults) renderResults(lastResults);
-  });
-});
-
-// ── RENDER RESULTS ────────────────────────────────────────────────────────
-const REGION_LABELS = {
-  "R1N":"R1 Nursing","R2N":"R2 Nursing","R3N":"R3 Nursing","R4N":"R4 Nursing","R5N":"R5 Nursing",
-  "R1A":"R1 Allied", "R2A":"R2 Allied", "R3A":"R3 Allied", "R4A":"R4 Allied", "R5A":"R5 Allied",
-  "Unknown":"Unknown",
+const S={
+  mode:"drop",
+  drop:{filterMode:"region",region:"R3N",recMode:"single",prof:"rn",unassigned:true,leapOn:false,leapMin:100,raw:null},
+  status:{prof:"rn",unassigned:true,leapOn:false,leapMin:100,raw:null},
 };
+let clusterSelected=new Set();
 
-function filterRecords(records) {
-  return records.filter(r => {
-    const code = getRegionCode(r);
-    const num  = code ? code.slice(1,2) : null;
-    const type = code ? code.slice(2)   : null;
+// ── UI WIRING ─────────────────────────────────────────────────────────────
+function $(id){return document.getElementById(id);}
 
-    // Region filter
-    if (selectedRegion !== "all" && num !== selectedRegion) return false;
+// default dates: from = 2 days ago, to = today
+(function initDates(){
+  const today=fmtDate(new Date());
+  const twoAgo=fmtDate(new Date(Date.now()-2*86400000));
+  ["drop-from","st-from"].forEach(id=>$(id).value=twoAgo);
+  ["drop-to","st-to"].forEach(id=>$(id).value=today);
+})();
 
-    // Type filter
-    if (selectedType !== "all") {
-      if (!type || type !== selectedType) return false;
-    }
-    return true;
+// mode tabs
+document.querySelectorAll(".mode-tab").forEach(t=>t.addEventListener("click",()=>{
+  S.mode=t.dataset.mode;
+  document.querySelectorAll(".mode-tab").forEach(x=>x.classList.toggle("active",x===t));
+  $("panel-drop").classList.toggle("active",S.mode==="drop");
+  $("panel-status").classList.toggle("active",S.mode==="status");
+  rerender();
+}));
+
+// drop filter mode
+document.querySelectorAll("#drop-filtermode .seg-btn").forEach(b=>b.addEventListener("click",()=>{
+  S.drop.filterMode=b.dataset.fm;
+  document.querySelectorAll("#drop-filtermode .seg-btn").forEach(x=>x.classList.toggle("active",x===b));
+  $("fm-region").style.display=S.drop.filterMode==="region"?"":"none";
+  $("fm-recruiter").style.display=S.drop.filterMode==="recruiter"?"":"none";
+  $("fm-all").style.display=S.drop.filterMode==="all"?"":"none";
+  rerender();
+}));
+$("region-select").addEventListener("change",e=>{S.drop.region=e.target.value;rerender();});
+
+// recruiter mode
+document.querySelectorAll("[data-recmode]").forEach(b=>b.addEventListener("click",()=>{
+  S.drop.recMode=b.dataset.recmode;
+  document.querySelectorAll("[data-recmode]").forEach(x=>x.classList.toggle("active",x===b));
+  $("rec-single").style.display=S.drop.recMode==="single"?"":"none";
+  $("rec-cluster").style.display=S.drop.recMode==="cluster"?"":"none";
+  rerender();
+}));
+$("recruiter-input").addEventListener("input",rerender);
+
+// cluster list
+(function buildCluster(){
+  const list=$("cluster-list");
+  CLUSTER_RECRUITERS.forEach(name=>{
+    const id="cb_"+name.replace(/\s+/g,"_");
+    const item=document.createElement("label");
+    item.className="cluster-item";item.setAttribute("for",id);
+    item.innerHTML=`<input type="checkbox" id="${id}" value="${name}"><span>${name}</span>`;
+    list.appendChild(item);
   });
+  list.addEventListener("change",()=>{
+    clusterSelected=new Set([...list.querySelectorAll("input:checked")].map(c=>c.value));
+    $("cluster-count").textContent=`${clusterSelected.size} of ${CLUSTER_RECRUITERS.length} selected`;
+    rerender();
+  });
+})();
+$("cluster-all").addEventListener("click",()=>{
+  const cbs=$("cluster-list").querySelectorAll("input");
+  const allOn=[...cbs].every(c=>c.checked);
+  cbs.forEach(c=>c.checked=!allOn);
+  $("cluster-all").textContent=allOn?"Select All":"Deselect All";
+  clusterSelected=new Set(allOn?[]:CLUSTER_RECRUITERS);
+  $("cluster-count").textContent=`${clusterSelected.size} of ${CLUSTER_RECRUITERS.length} selected`;
+  rerender();
+});
+
+// profession (both panels)
+function wireProf(panelId,key){
+  document.querySelectorAll(`#${panelId} .seg-btn`).forEach(b=>b.addEventListener("click",()=>{
+    S[key].prof=b.dataset.prof;
+    document.querySelectorAll(`#${panelId} .seg-btn`).forEach(x=>x.classList.toggle("active",x===b));
+    rerender();
+  }));
 }
+wireProf("drop-prof","drop");wireProf("st-prof","status");
 
-function bucketRecords(records) {
-  const nursingCodes = ["R1N","R2N","R3N","R4N","R5N"];
-  const alliedCodes  = ["R1A","R2A","R3A","R4A","R5A"];
+// unassigned + leap toggles
+function wireExtras(panel,key){
+  $(`${panel}-unassigned`).addEventListener("change",e=>{S[key].unassigned=e.target.checked;rerender();});
+  $(`${panel}-leap-tog`).addEventListener("change",e=>{
+    S[key].leapOn=e.target.checked;
+    $(`${panel}-leap-sel`).style.display=e.target.checked?"inline-block":"none";
+    rerender();
+  });
+  $(`${panel}-leap-sel`).addEventListener("change",e=>{S[key].leapMin=parseInt(e.target.value);rerender();});
+}
+wireExtras("drop","drop");wireExtras("st","status");
 
-  let codes;
-  if (selectedType === "N")   codes = [...nursingCodes, "Unknown"];
-  else if (selectedType === "A") codes = [...alliedCodes, "Unknown"];
-  else                        codes = [...nursingCodes, ...alliedCodes, "Unknown"];
+// ── FILTERING ─────────────────────────────────────────────────────────────
+function matchesProfession(r,prof){
+  if(prof==="all")return true;
+  const isRN=(r.professionName||"").toUpperCase()==="RN";
+  return prof==="rn"?isRN:!isRN;
+}
+function applyFilters(raw){
+  if(!raw)return [];
+  const cfg=S.mode==="drop"?S.drop:S.status;
+  let recs=raw.slice();
 
-  if (selectedRegion !== "all") {
-    codes = codes.filter(c => c === "Unknown" || c.slice(1,2) === selectedRegion);
+  if(S.mode==="drop"){
+    recs=recs.filter(r=>isDropNote(r.journalNotes));
+    if(cfg.filterMode==="region"&&cfg.region!=="all"){
+      recs=recs.filter(r=>getRegionCode(r)===cfg.region);
+    }else if(cfg.filterMode==="recruiter"){
+      if(cfg.recMode==="single"){
+        const q=($("recruiter-input").value||"").trim().toLowerCase();
+        if(q)recs=recs.filter(r=>{const n=extractDropRecruiter(r.journalNotes);return n&&n.toLowerCase().includes(q);});
+      }else{
+        recs=recs.filter(r=>{const n=extractDropRecruiter(r.journalNotes);return n&&clusterSelected.has(n);});
+      }
+    }
+    // "all" → no extra recruiter/region narrowing
+  }else{
+    recs=recs.filter(r=>isStatusNote(r.journalNotes));
   }
 
-  const buckets = {};
-  codes.forEach(c => { buckets[c] = []; });
-  records.forEach(r => {
-    const code = getRegionCode(r);
-    if (code && buckets[code] !== undefined) buckets[code].push(r);
-    else if (buckets["Unknown"]) buckets["Unknown"].push(r);
-  });
-  return { codes, buckets };
+  recs=recs.filter(r=>matchesProfession(r,cfg.prof));
+  if(cfg.unassigned)recs=recs.filter(r=>!r.recruiterName||!String(r.recruiterName).trim());
+  if(cfg.leapOn)recs=recs.filter(r=>Number(r.leapPercentage)>=cfg.leapMin);
+
+  // dedupe by candidateId
+  const seen=new Set();
+  return recs.filter(r=>{if(seen.has(r.candidateId))return false;seen.add(r.candidateId);return true;});
 }
 
-function renderResults(records) {
-  const filtered          = filterRecords(records);
-  const { codes, buckets } = bucketRecords(filtered);
-  const container         = document.getElementById("cards-container");
-  const resultsEl         = document.getElementById("results");
-  const totalCount        = filtered.length;
+// ── RENDER ────────────────────────────────────────────────────────────────
+function bucketByRegion(recs){
+  const cfg=S.mode==="drop"?S.drop:S.status;
+  const nurse=["R1N","R2N","R3N","R4N","R5N"],allied=["R1A","R2A","R3A","R4A","R5A"];
+  let codes;
+  if(cfg.prof==="rn")codes=[...nurse,"Unknown"];
+  else if(cfg.prof==="other")codes=[...allied,"Unknown"];
+  else codes=[...nurse,...allied,"Unknown"];
+  // region-mode narrowing
+  if(S.mode==="drop"&&cfg.filterMode==="region"&&cfg.region!=="all")codes=[cfg.region];
+  const buckets={};codes.forEach(c=>buckets[c]=[]);
+  recs.forEach(r=>{const c=getRegionCode(r);if(c&&buckets[c])buckets[c].push(r);else if(buckets.Unknown)buckets.Unknown.push(r);});
+  return {codes,buckets};
+}
+function leapClass(v){const n=Number(v);if(isNaN(n))return"";return n>=75?"hi":n>=25?"mid":"lo";}
 
-  document.getElementById("results-title").textContent = `${totalCount} candidate${totalCount !== 1 ? "s" : ""}`;
-  container.innerHTML = "";
+function rerender(){
+  const cfg=S.mode==="drop"?S.drop:S.status;
+  if(!cfg.raw){$("results").style.display="none";return;}
+  const recs=applyFilters(cfg.raw);
+  const{codes,buckets}=bucketByRegion(recs);
+  const cards=$("cards");cards.innerHTML="";
 
-  const allIds = filtered.map(r => r.candidateId).join("\n");
-  const copyAllBtn = document.getElementById("copy-all-btn");
-  copyAllBtn.onclick = async () => {
-    try {
-      await navigator.clipboard.writeText(allIds);
-      copyAllBtn.textContent = "✓ Copied!";
-      copyAllBtn.classList.add("copied");
-      setTimeout(() => { copyAllBtn.textContent = "Copy All"; copyAllBtn.classList.remove("copied"); }, 2000);
-    } catch { prompt("Copy IDs:", allIds); }
+  $("results-title").innerHTML=`${recs.length} candidate${recs.length!==1?"s":""} <small>· ${S.mode==="drop"?"dropped":"→ Prospect"}</small>`;
+
+  const allIds=recs.map(r=>r.candidateId).join("\n");
+  const copyAll=$("copy-all");
+  copyAll.onclick=async()=>{
+    try{await navigator.clipboard.writeText(allIds);copyAll.textContent="✓ Copied!";copyAll.classList.add("copied");
+      setTimeout(()=>{copyAll.textContent="Copy All";copyAll.classList.remove("copied");},2000);}
+    catch{prompt("Copy IDs:",allIds);}
   };
 
-  codes.forEach(code => {
-    const recs  = buckets[code];
-    const card  = document.createElement("div");
-    card.className = "reg-card";
-
-    const ids   = recs.map(r => r.candidateId).join("\n");
-    const hasIds = recs.length > 0;
-
-    card.innerHTML = `
-      <div class="reg-card-hdr">
-        <div class="reg-card-left">
-          <span class="reg-label">${REGION_LABELS[code] || code}</span>
-          <span class="reg-count${recs.length === 0 ? " zero" : ""}">${recs.length}</span>
-        </div>
-        <div class="reg-card-right">
-          <button class="copy-btn" ${!hasIds ? "disabled" : ""}>Copy</button>
-          <span class="chevron">▾</span>
-        </div>
+  codes.forEach(code=>{
+    const list=buckets[code];const ids=list.map(r=>r.candidateId).join("\n");const has=list.length>0;
+    const card=document.createElement("div");card.className="reg-card";
+    const rows=has?list.map(r=>{
+      const lp=r.leapPercentage;const lc=leapClass(lp);
+      const lpTxt=(lp===null||lp===undefined||lp==="")?"":`<span class="leap ${lc}">${Math.round(Number(lp))}%</span>`;
+      return `<div class="crow"><span class="cid">${r.candidateId}</span><span class="cmeta">${r.professionName||""} ${lpTxt}</span></div>`;
+    }).join(""):`<div class="empty">No candidates here</div>`;
+    card.innerHTML=`
+      <div class="reg-hdr">
+        <div class="reg-left"><span class="reg-name">${REGION_LABELS[code]||code}</span>
+          <span class="reg-badge${list.length===0?" zero":""}">${list.length}</span></div>
+        <div class="reg-right"><button class="copy-btn" ${has?"":"disabled"}>Copy</button><span class="chev">▾</span></div>
       </div>
-      <div class="reg-body">
-        ${hasIds
-          ? `<div class="id-list">${recs.map(r => `<span class="id-item">${r.candidateId}</span>`).join("")}</div>`
-          : `<div class="empty-note">No candidates in this region</div>`
-        }
-      </div>
-    `;
-
-    // Expand/collapse
-    card.querySelector(".reg-card-hdr").addEventListener("click", (e) => {
-      if (e.target.classList.contains("copy-btn")) return;
-      card.classList.toggle("open");
-    });
-
-    // Copy button
-    const copyBtn = card.querySelector(".copy-btn");
-    copyBtn.addEventListener("click", async (e) => {
+      <div class="reg-body">${rows}</div>`;
+    card.querySelector(".reg-hdr").addEventListener("click",e=>{
+      if(e.target.classList.contains("copy-btn"))return;card.classList.toggle("open");});
+    const cb=card.querySelector(".copy-btn");
+    cb.addEventListener("click",async e=>{
       e.stopPropagation();
-      try {
-        await navigator.clipboard.writeText(ids);
-        copyBtn.textContent = "✓";
-        copyBtn.classList.add("copied");
-        setTimeout(() => { copyBtn.textContent = "Copy"; copyBtn.classList.remove("copied"); }, 2000);
-      } catch { prompt("Copy IDs:", ids); }
+      try{await navigator.clipboard.writeText(ids);cb.textContent="✓";cb.classList.add("copied");
+        setTimeout(()=>{cb.textContent="Copy";cb.classList.remove("copied");},2000);}
+      catch{prompt("Copy IDs:",ids);}
     });
-
-    container.appendChild(card);
+    cards.appendChild(card);
   });
-
-  resultsEl.style.display = "flex";
+  $("results").style.display="block";
 }
 
-// ── FETCH HANDLER ─────────────────────────────────────────────────────────
-document.getElementById("fetch-btn").addEventListener("click", async () => {
-  const btn       = document.getElementById("fetch-btn");
-  const statusEl  = document.getElementById("status");
-  const progWrap  = document.getElementById("prog-wrap");
-  const progFill  = document.getElementById("prog-fill");
-  const progLabel = document.getElementById("prog-label");
-  const resultsEl = document.getElementById("results");
+// ── FETCH HANDLERS ────────────────────────────────────────────────────────
+function makeFetchHandler(panel,key){
+  let paused=false,abort=null;
+  const btn=$(`${panel}-fetch`),statusEl=$(`${panel}-status`),
+        prog=$(`${panel}-prog`),fill=$(`${panel}-prog-fill`),
+        label=$(`${panel}-prog-label`),pauseBtn=$(`${panel}-pause`),cancelBtn=$(`${panel}-cancel`);
 
-  btn.disabled = true;
-  btn.textContent = "Fetching…";
-  statusEl.className = "status-bar";
-  statusEl.textContent = "Getting token…";
-  progWrap.style.display = "block";
-  progFill.style.width = "0%";
-  resultsEl.style.display = "none";
+  pauseBtn.addEventListener("click",()=>{paused=!paused;pauseBtn.textContent=paused?"Resume":"Pause";pauseBtn.classList.toggle("paused",paused);});
+  cancelBtn.addEventListener("click",()=>{abort?.abort();});
 
-  const toDate   = fmtDate(new Date());
-  const fromDate = fmtDate(new Date(Date.now() - selectedDays * 86400000));
-
-  try {
-    statusEl.textContent = "Authenticating…";
-
-    const records = await fetchAllDropped(fromDate, toDate, (done, total) => {
-      const pct = total ? Math.round((done / total) * 100) : 0;
-      progFill.style.width = pct + "%";
-      progLabel.textContent = `${done} / ${total} days`;
-    });
-
-    lastResults = records;
-    progFill.style.width = "100%";
-    progLabel.textContent = `Done — ${records.length} unique records`;
-    statusEl.className = "status-bar ok";
-    statusEl.textContent = `✓ Fetched ${records.length} dropped candidates`;
-
-    const now = new Date();
-    document.getElementById("last-run").textContent =
-      `${now.toLocaleTimeString("en-US",{hour:"2-digit",minute:"2-digit"})}`;
-
-    renderResults(records);
-  } catch (e) {
-    statusEl.className = "status-bar err";
-    statusEl.textContent = `Error: ${e.message}`;
-    progWrap.style.display = "none";
-    console.error(e);
-  } finally {
-    btn.disabled = false;
-    btn.textContent = "⚡ Fetch Dropped Candidates";
-  }
-});
+  btn.addEventListener("click",async()=>{
+    const from=$(`${panel}-from`).value,to=$(`${panel}-to`).value;
+    if(!from||!to||from>to){statusEl.className="status-bar err";statusEl.textContent="Check the date range.";return;}
+    paused=false;abort=new AbortController();
+    btn.disabled=true;btn.textContent="Fetching…";
+    statusEl.className="status-bar";statusEl.textContent="Authenticating…";
+    prog.style.display="block";fill.style.width="0%";pauseBtn.textContent="Pause";pauseBtn.classList.remove("paused");
+    try{
+      const raw=await fetchRange(from,to,(d,t)=>{
+        fill.style.width=(t?Math.round(d/t*100):0)+"%";label.textContent=`${d} / ${t} days`;
+      },{isPaused:()=>paused,signal:abort.signal});
+      S[key].raw=raw;
+      fill.style.width="100%";label.textContent=`Done — ${raw.length} journal rows`;
+      statusEl.className="status-bar ok";statusEl.textContent=`✓ Pulled ${raw.length} rows`;
+      $("last-run").textContent=new Date().toLocaleTimeString("en-US",{hour:"2-digit",minute:"2-digit"});
+      rerender();
+    }catch(e){
+      if(e.name==="AbortError"){statusEl.className="status-bar";statusEl.textContent="Cancelled.";}
+      else{statusEl.className="status-bar err";statusEl.textContent=`Error: ${e.message}`;console.error(e);}
+      prog.style.display="none";
+    }finally{
+      btn.disabled=false;btn.textContent=panel==="drop"?"⚡ Fetch Candidates":"⚡ Fetch Status Changes";
+    }
+  });
+}
+makeFetchHandler("drop","drop");
+makeFetchHandler("st","status");
 </script>
 </body>
 </html>
